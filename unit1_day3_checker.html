@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 1, Day 3 — Rotations Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F4F1EC;--surface:#FFF;--border:#D6D0C4;--text:#2C2A26;--muted:#7A756B;--accent:#1B6B93;--accent-lt:#E8F1F5;--ok:#3A7D44;--ok-lt:#E6F2E8;--warn:#C4841D;--warn-lt:#FDF3E4;--err:#B33A3A;--err-lt:#FBEAEA}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.hdr{background:#1A2332;color:#E8E4DD;padding:14px 20px;position:sticky;top:0;z-index:100}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hdr h1{font-size:1.1rem;font-weight:600}.hdr .sub{font-size:.72rem;color:#8A9BB0;margin-top:1px}
+.nav-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-bottom:4px}
+.nd{padding:3px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:600;border:1.5px solid #3A4556;color:#4A5568;background:transparent;cursor:pointer;transition:all .15s;white-space:nowrap}
+.nd:hover{border-color:#8A9BB0;color:#8A9BB0}
+.nd.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.nd.skipped{background:var(--warn);border-color:var(--warn);color:#fff}
+.nd.active{border-color:var(--accent);color:#fff;background:var(--accent)}
+.progress-bar{height:4px;background:#2A3344;border-radius:2px;margin:8px 20px 0;overflow:hidden}
+.progress-fill{height:100%;background:var(--ok);transition:width .4s ease}
+.main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:14px;display:none}
+.card.v{display:block}.card.done{display:block;padding:10px 18px;background:var(--ok-lt);border-color:var(--ok)}.card.done .body{display:none}
+.done-check{color:var(--ok);font-weight:600;font-size:.82rem;display:inline;margin-left:8px}
+.qn{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.qp{font-size:1rem;font-weight:600;margin-bottom:4px;line-height:1.5}
+.qp .note{font-weight:400;font-size:.88rem;color:var(--muted);display:block;margin-top:4px}
+.step{margin-bottom:16px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.step-label{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.chip-zone{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;min-height:50px}
+.chip{display:flex;align-items:center;gap:6px;padding:10px 18px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;transition:all .18s;user-select:none;min-width:70px;font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:500}
+.chip:hover{border-color:var(--accent);background:var(--accent-lt);transform:translateY(-2px)}.chip:active{transform:scale(.95)}
+.drop-target{border:2px dashed var(--border);border-radius:10px;padding:10px 20px;height:52px;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-bottom:10px;overflow:hidden}
+.drop-target.filled{border-style:solid;border-color:var(--accent);background:var(--accent-lt)}
+.drop-target.correct{border-color:var(--ok);background:var(--ok-lt)}
+.drop-target.wrong{border-color:var(--err);background:var(--err-lt);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.drop-target .placeholder{font-size:.82rem;color:var(--muted);font-style:italic}
+.locked{opacity:.35;pointer-events:none}
+.redirect-banner{background:#FFF3E0;border:2px solid #E65100;border-radius:10px;padding:16px 18px;margin:14px 0;font-size:.95rem;line-height:1.6;color:#BF360C}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#145A7A}
+.btn-next{background:var(--ok);color:#fff;margin-top:8px}.btn-next:hover{background:#2D6636}
+.btn-skip{background:var(--warn);color:#fff;margin-top:8px;font-size:.82rem;padding:8px 16px}.btn-skip:hover{background:#A56A10}
+.fb{padding:10px 14px;border-radius:8px;font-size:.88rem;margin-top:10px;margin-bottom:10px;line-height:1.5}
+.fb.ok{background:var(--ok-lt);color:var(--ok);border:1px solid var(--ok)}
+.fb.err{background:var(--err-lt);color:var(--err);border:1px solid var(--err)}
+.fb.warn{background:var(--warn-lt);color:var(--warn);border:1px solid var(--warn)}
+.input-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.input-row label{font-size:.88rem;font-weight:600;min-width:20px}
+.input-row input{font-family:'JetBrains Mono',monospace;font-size:1rem;padding:8px 12px;border:2px solid var(--border);border-radius:8px;width:80px;text-align:center}
+.input-row input:focus{outline:none;border-color:var(--accent)}
+.coord-group{display:flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:1.05rem}
+.coord-group span{font-weight:500}
+.eq-display{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:500;padding:12px 16px;background:#f8f6f3;border-radius:8px;margin-bottom:12px;text-align:center;border:1px solid var(--border)}
+.vertex-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.vertex-row .vl{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:600;min-width:100px}
+.vertex-row.done-v .vl{color:var(--ok)}
+.vertex-row.done-v input{border-color:var(--ok);background:var(--ok-lt);pointer-events:none}
+</style>
+</head>
+<body>
+<div class="hdr">
+<div class="hdr-top"><div><h1>Rotations — Checker</h1><div class="sub">Unit 1, Day 3 · Geometry 1</div></div></div>
+<div class="nav-row" id="nav"></div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
+<div class="main" id="main"></div>
+<script>
+// ── PROBLEM DATA ──
+var PROBLEMS = [
+  {id:'P-1',type:'point',angle:180,label:'r(180°, O)',
+   pts:[{n:'A',x:5,y:-3}],
+   rule:{label:'(−x, −y)',fn:function(x,y){return[-x,-y]}}},
+  {id:'P-2',type:'point',angle:90,label:'r(90°, O)',
+   pts:[{n:'B',x:-4,y:7}],
+   rule:{label:'(−y, x)',fn:function(x,y){return[-y,x]}}},
+  {id:'P-3',type:'point',angle:270,label:'r(270°, O)',
+   pts:[{n:'C',x:2,y:-6}],
+   rule:{label:'(y, −x)',fn:function(x,y){return[y,-x]}}},
+  {id:'P-4',type:'triangle',angle:90,label:'r(90°, O)',
+   pts:[{n:'D',x:1,y:4},{n:'E',x:3,y:1},{n:'F',x:5,y:4}],
+   rule:{label:'(−y, x)',fn:function(x,y){return[-y,x]}}},
+  {id:'P-5',type:'triangle',angle:180,label:'r(180°, O)',
+   pts:[{n:'G',x:-2,y:3},{n:'H',x:4,y:3},{n:'I',x:1,y:-1}],
+   rule:{label:'(−x, −y)',fn:function(x,y){return[-x,-y]}}},
+  {id:'P-6',type:'triangle',angle:270,label:'r(270°, O)',
+   pts:[{n:'J',x:0,y:5},{n:'K',x:3,y:2},{n:'L',x:-1,y:2}],
+   rule:{label:'(y, −x)',fn:function(x,y){return[y,-x]}}},
+  {id:'P-7',type:'identify',
+   pts:[{n:'A',x:2,y:3}],img:[{n:"A'",x:-3,y:2}],
+   answer:90,answerLabel:'90° CCW'},
+  {id:'P-8',type:'identify',
+   pts:[{n:'B',x:4,y:-1}],img:[{n:"B'",x:-4,y:1}],
+   answer:180,answerLabel:'180°'}
+];
+
+var RULES = [
+  {angle:90, label:'(−y, x)', fn:function(x,y){return[-y,x]}},
+  {angle:180,label:'(−x, −y)',fn:function(x,y){return[-x,-y]}},
+  {angle:270,label:'(y, −x)', fn:function(x,y){return[y,-x]}},
+  {angle:0,  label:'(x, y)',  fn:function(x,y){return[x,y]}} // distractor: no change
+];
+
+var ANGLES = [
+  {angle:90, label:'90° CCW'},
+  {angle:180,label:'180°'},
+  {angle:270,label:'270° CCW'}
+];
+
+// ── STATE ──
+var cur=0, states=[];
+PROBLEMS.forEach(function(){states.push({done:false,skipped:false,step:0,ruleWrong:0,coordWrong:{},redirected:false});});
+
+// ── SHUFFLE ──
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+
+// ── BUILD NAV ──
+function buildNav(){
+  var nav=document.getElementById('nav');
+  nav.innerHTML='';
+  PROBLEMS.forEach(function(p,i){
+    var d=document.createElement('button');
+    d.className='nd'+(i===cur?' active':'')+(states[i].done?' done':'')+(states[i].skipped?' skipped':'');
+    d.textContent=p.id;
+    d.onclick=function(){cur=i;render();};
+    nav.appendChild(d);
+  });
+  var done=states.filter(function(s){return s.done||s.skipped;}).length;
+  document.getElementById('pbar').style.width=(done/PROBLEMS.length*100)+'%';
+}
+
+// ── RENDER ──
+function render(){
+  buildNav();
+  var main=document.getElementById('main');
+  main.innerHTML='';
+  var q=PROBLEMS[cur], s=states[cur];
+
+  var card=document.createElement('div');
+  card.className='card v'+(s.done?' done':'');
+
+  // Header
+  var qn=document.createElement('div');qn.className='qn';qn.textContent=q.id;
+  card.appendChild(qn);
+
+  if(s.done){
+    var ck=document.createElement('span');ck.className='done-check';ck.textContent='✓ Complete';
+    qn.appendChild(ck);
+    main.appendChild(card);
+    // show next button
+    if(cur<PROBLEMS.length-1){
+      var nb=document.createElement('button');nb.className='btn btn-next';nb.textContent='Next →';
+      nb.onclick=function(){cur++;render();};
+      main.appendChild(nb);
+    }
+    return;
+  }
+
+  // Question prompt
+  var qp=document.createElement('div');qp.className='qp';
+  if(q.type==='point'){
+    qp.innerHTML='Find '+q.label+'('+q.pts[0].n+') where '+q.pts[0].n+'('+q.pts[0].x+', '+q.pts[0].y+').';
+  }else if(q.type==='triangle'){
+    var names=q.pts.map(function(p){return p.n+'('+p.x+', '+p.y+')';}).join(', ');
+    qp.innerHTML='Find '+q.label+'(△'+q.pts.map(function(p){return p.n;}).join('')+') where '+names+'.';
+  }else if(q.type==='identify'){
+    qp.innerHTML=q.pts[0].n+'('+q.pts[0].x+', '+q.pts[0].y+') maps to '+q.img[0].n+'('+q.img[0].x+', '+q.img[0].y+'). Which rotation was applied?';
+  }
+  card.appendChild(qp);
+
+  var body=document.createElement('div');body.className='body';
+
+  if(q.type==='point'||q.type==='triangle'){
+    buildApplySteps(body,q,s);
+  }else{
+    buildIdentifySteps(body,q,s);
+  }
+
+  card.appendChild(body);
+  main.appendChild(card);
+}
+
+// ── APPLY ROTATION STEPS (point & triangle) ──
+function buildApplySteps(body,q,s){
+  // Step 1: select rule
+  var s1=document.createElement('div');s1.className='step'+(s.step<1?' locked':'');
+  if(s.step>=0){s1.className='step';}
+  var sl=document.createElement('div');sl.className='step-label';sl.textContent='Step 1: Select the coordinate rule for '+q.angle+'°';
+  s1.appendChild(sl);
+
+  if(s.step===0){
+    var dt=document.createElement('div');dt.className='drop-target';dt.id='rule-drop';
+    dt.innerHTML='<span class="placeholder">Tap the correct rule</span>';
+    s1.appendChild(dt);
+
+    var fb1=document.createElement('div');fb1.id='rule-fb';
+    s1.appendChild(fb1);
+
+    var chips=document.createElement('div');chips.className='chip-zone';
+    var shuffled=shuffle(RULES);
+    shuffled.forEach(function(r){
+      var c=document.createElement('button');c.className='chip';
+      c.textContent='(x, y) → '+r.label;
+      c.onclick=function(){checkRule(r,q,s);};
+      chips.appendChild(c);
+    });
+    s1.appendChild(chips);
+  }else{
+    // Rule locked in
+    var dt=document.createElement('div');dt.className='drop-target correct';
+    dt.innerHTML='<span style="font-family:JetBrains Mono,monospace;font-weight:600;color:var(--ok)">(x, y) → '+q.rule.label+' ✓</span>';
+    s1.appendChild(dt);
+  }
+  body.appendChild(s1);
+
+  // Step 2+: enter coordinates
+  if(s.step>=1){
+    var s2=document.createElement('div');s2.className='step';
+    var sl2=document.createElement('div');sl2.className='step-label';
+    sl2.textContent=q.type==='point'?'Step 2: Enter the image coordinates':'Step 2: Enter image coordinates for each vertex';
+    s2.appendChild(sl2);
+
+    var hint=document.createElement('div');hint.className='eq-display';
+    hint.textContent='Rule: (x, y) → '+q.rule.label;
+    s2.appendChild(hint);
+
+    q.pts.forEach(function(pt,vi){
+      var expected=q.rule.fn(pt.x,pt.y);
+      var vkey='v'+vi;
+      if(!s.coordWrong[vkey])s.coordWrong[vkey]=0;
+      var vdone=s.coordWrong[vkey]==='done';
+
+      var vr=document.createElement('div');vr.className='vertex-row'+(vdone?' done-v':'');
+      var vl=document.createElement('span');vl.className='vl';
+      vl.textContent=pt.n+'('+pt.x+', '+pt.y+') → '+pt.n+"'";
+      vr.appendChild(vl);
+
+      var cg=document.createElement('div');cg.className='coord-group';
+      cg.innerHTML='<span>(</span>';
+      var ix=document.createElement('input');ix.type='text';ix.id='ix-'+vi;ix.placeholder='x\'';
+      if(vdone){ix.value=expected[0];ix.disabled=true;}
+      cg.appendChild(ix);
+      cg.innerHTML+='<span>,&nbsp;</span>';
+      // Need to re-get ix after innerHTML+= destroys it
+      // Use a different approach
+      vr.appendChild(cg);
+
+      // Rebuild coord group properly
+      vr.removeChild(cg);
+      cg=document.createElement('div');cg.className='coord-group';
+      var sp1=document.createElement('span');sp1.textContent='( ';cg.appendChild(sp1);
+      ix=document.createElement('input');ix.type='text';ix.id='ix-'+vi;ix.placeholder="x'";
+      if(vdone){ix.value=expected[0];ix.disabled=true;}
+      cg.appendChild(ix);
+      var sp2=document.createElement('span');sp2.textContent=' , ';cg.appendChild(sp2);
+      var iy=document.createElement('input');iy.type='text';iy.id='iy-'+vi;iy.placeholder="y'";
+      if(vdone){iy.value=expected[1];iy.disabled=true;}
+      cg.appendChild(iy);
+      var sp3=document.createElement('span');sp3.textContent=' )';cg.appendChild(sp3);
+      vr.appendChild(cg);
+
+      if(!vdone&&(vi===0||s.coordWrong['v'+(vi-1)]==='done')){
+        var cb=document.createElement('button');cb.className='btn btn-primary';cb.textContent='Check';
+        cb.setAttribute('data-vi',vi);
+        cb.onclick=function(){checkCoord(parseInt(this.getAttribute('data-vi')),q,s);};
+        vr.appendChild(cb);
+        // Enter key
+        ix.onkeydown=function(e){if(e.key==='Enter')cb.click();};
+        iy.onkeydown=function(e){if(e.key==='Enter')cb.click();};
+      }else if(!vdone){
+        // locked until previous vertex done
+        ix.disabled=true;iy.disabled=true;
+        vr.style.opacity='0.35';
+      }
+
+      var fbv=document.createElement('div');fbv.id='fb-v'+vi;
+      vr.appendChild(fbv);
+
+      s2.appendChild(vr);
+    });
+
+    // redirect banner for coords
+    var redir=document.createElement('div');redir.id='coord-redirect';
+    s2.appendChild(redir);
+
+    body.appendChild(s2);
+  }
+}
+
+function checkRule(picked,q,s){
+  var dt=document.getElementById('rule-drop');
+  var fb=document.getElementById('rule-fb');
+  dt.className='drop-target filled';
+  dt.innerHTML='<span style="font-family:JetBrains Mono,monospace;font-weight:500">(x, y) → '+picked.label+'</span>';
+
+  if(picked.angle===q.angle){
+    dt.className='drop-target correct';
+    dt.innerHTML='<span style="font-family:JetBrains Mono,monospace;font-weight:600;color:var(--ok)">(x, y) → '+picked.label+' ✓</span>';
+    fb.innerHTML='<div class="fb ok">Correct! That\'s the '+q.angle+'° rule.</div>';
+    s.step=1;
+    setTimeout(function(){render();},600);
+  }else{
+    dt.className='drop-target wrong';
+    s.ruleWrong++;
+    var msg='';
+    if(picked.angle===0) msg="That rule doesn't change anything — it's the identity. Which rotation are you doing?";
+    else msg="That's the "+picked.angle+"° rule, not "+q.angle+"°. Check your rotation rules table.";
+    fb.innerHTML='<div class="fb err">'+msg+'</div>';
+    if(s.ruleWrong>=2){
+      fb.innerHTML+='<div class="redirect-banner">✋ Bring your whiteboard to your teacher and show them this step. It\'s okay to ask for help.</div><button class="btn btn-skip" onclick="ruleRedirect()">Teacher helped — continue</button>';
+    }
+  }
+}
+
+function ruleRedirect(){
+  var s=states[cur],q=PROBLEMS[cur];
+  s.step=1;s.redirected=true;
+  render();
+}
+
+function checkCoord(vi,q,s){
+  var ix=document.getElementById('ix-'+vi);
+  var iy=document.getElementById('iy-'+vi);
+  var xv=ix.value.trim(),yv=iy.value.trim();
+  if(!xv||!yv){
+    var fb=document.getElementById('fb-v'+vi);
+    fb.innerHTML='<div class="fb warn" style="margin-top:6px">Enter both x\' and y\' coordinates.</div>';
+    return;
+  }
+  var xn=parseFloat(xv),yn=parseFloat(yv);
+  if(isNaN(xn)||isNaN(yn)){
+    var fb=document.getElementById('fb-v'+vi);
+    fb.innerHTML='<div class="fb warn" style="margin-top:6px">Enter numbers only.</div>';
+    return;
+  }
+
+  var pt=q.pts[vi];
+  var expected=q.rule.fn(pt.x,pt.y);
+  var vkey='v'+vi;
+  var fb=document.getElementById('fb-v'+vi);
+
+  if(xn===expected[0]&&yn===expected[1]){
+    fb.innerHTML='<div class="fb ok" style="margin-top:6px">✓ '+pt.n+"'("+expected[0]+", "+expected[1]+') is correct!</div>';
+    s.coordWrong[vkey]='done';
+    // Check if all vertices done
+    var allDone=true;
+    for(var i=0;i<q.pts.length;i++){if(s.coordWrong['v'+i]!=='done')allDone=false;}
+    if(allDone){
+      s.done=true;
+      setTimeout(function(){render();},600);
+    }else{
+      setTimeout(function(){render();},500);
+    }
+  }else{
+    if(typeof s.coordWrong[vkey]==='number')s.coordWrong[vkey]++;
+    var wrongCount=s.coordWrong[vkey];
+    // Diagnostic feedback
+    var msg='';
+    // Check if they swapped x and y in the output
+    if(xn===expected[1]&&yn===expected[0]){
+      msg="Your coordinates are swapped — check which value goes in the x' position and which goes in y'.";
+    }else if(xn===-expected[0]||yn===-expected[1]){
+      msg="Check your signs carefully. Did you negate the right coordinate? Remember: −(−a) = +a.";
+    }else{
+      msg="That's not quite right. Apply the rule one piece at a time: x = "+pt.x+", y = "+pt.y+". What does the rule say to do with each?";
+    }
+    fb.innerHTML='<div class="fb err" style="margin-top:6px">'+msg+'</div>';
+    if(wrongCount>=3){
+      var rd=document.getElementById('coord-redirect');
+      rd.innerHTML='<div class="redirect-banner">✋ Bring your whiteboard to your teacher and show them '+pt.n+'\'. It\'s okay to ask for help.</div><button class="btn btn-skip" onclick="coordRedirect('+vi+')">Teacher helped — continue</button>';
+    }
+  }
+}
+
+function coordRedirect(vi){
+  var s=states[cur],q=PROBLEMS[cur];
+  s.coordWrong['v'+vi]='done';
+  s.redirected=true;
+  var allDone=true;
+  for(var i=0;i<q.pts.length;i++){if(s.coordWrong['v'+i]!=='done')allDone=false;}
+  if(allDone){s.done=true;s.skipped=true;}
+  render();
+}
+
+// ── IDENTIFY ROTATION STEPS ──
+function buildIdentifySteps(body,q,s){
+  if(!s.identifyWrong)s.identifyWrong=0;
+
+  var s1=document.createElement('div');s1.className='step';
+  var sl=document.createElement('div');sl.className='step-label';
+  sl.textContent='Step 1: Which rotation maps '+q.pts[0].n+'('+q.pts[0].x+', '+q.pts[0].y+') to '+q.img[0].n+'('+q.img[0].x+', '+q.img[0].y+')?';
+  s1.appendChild(sl);
+
+  if(s.step===0){
+    var hint=document.createElement('div');hint.style.cssText='font-size:.88rem;color:var(--muted);margin-bottom:12px';
+    hint.textContent='Try each rule on the original coordinates. Which one produces the image?';
+    s1.appendChild(hint);
+
+    var chips=document.createElement('div');chips.className='chip-zone';
+    var shuffled=shuffle(ANGLES);
+    shuffled.forEach(function(a){
+      var c=document.createElement('button');c.className='chip';
+      c.textContent=a.label;
+      c.onclick=function(){checkIdentify(a,q,s);};
+      chips.appendChild(c);
+    });
+    s1.appendChild(chips);
+
+    var fb=document.createElement('div');fb.id='identify-fb';
+    s1.appendChild(fb);
+  }else{
+    // Confirmed
+    var dt=document.createElement('div');dt.className='drop-target correct';
+    dt.innerHTML='<span style="font-family:JetBrains Mono,monospace;font-weight:600;color:var(--ok)">'+q.answerLabel+' ✓</span>';
+    s1.appendChild(dt);
+  }
+
+  body.appendChild(s1);
+
+  // Step 2: confirm by showing rule
+  if(s.step>=1){
+    var s2=document.createElement('div');s2.className='step';
+    var sl2=document.createElement('div');sl2.className='step-label';sl2.textContent='Step 2: Verify — apply the rule';
+    s2.appendChild(sl2);
+
+    var rule=RULES.filter(function(r){return r.angle===q.answer;})[0];
+    var result=rule.fn(q.pts[0].x,q.pts[0].y);
+    var verify=document.createElement('div');verify.className='eq-display';
+    verify.innerHTML='('+q.pts[0].x+', '+q.pts[0].y+') → '+rule.label+' → ('+result[0]+', '+result[1]+') = '+q.img[0].n+' ✓';
+    s2.appendChild(verify);
+
+    var fbOk=document.createElement('div');fbOk.className='fb ok';
+    fbOk.textContent='The rotation is '+q.answerLabel+'. The rule checks out!';
+    s2.appendChild(fbOk);
+
+    s.done=true;
+    setTimeout(function(){buildNav();},100);
+
+    body.appendChild(s2);
+  }
+}
+
+function checkIdentify(picked,q,s){
+  var fb=document.getElementById('identify-fb');
+  if(picked.angle===q.answer){
+    fb.innerHTML='<div class="fb ok">Correct! The rotation is '+q.answerLabel+'.</div>';
+    s.step=1;
+    setTimeout(function(){render();},600);
+  }else{
+    s.identifyWrong++;
+    var rule=RULES.filter(function(r){return r.angle===picked.angle;})[0];
+    var result=rule.fn(q.pts[0].x,q.pts[0].y);
+    var msg=picked.label+" would give ("+result[0]+", "+result[1]+"), but the image is ("+q.img[0].x+", "+q.img[0].y+"). Try another rule.";
+    fb.innerHTML='<div class="fb err">'+msg+'</div>';
+    if(s.identifyWrong>=2){
+      fb.innerHTML+='<div class="redirect-banner">✋ Bring your whiteboard to your teacher and show them this problem. It\'s okay to ask for help.</div><button class="btn btn-skip" onclick="identifyRedirect()">Teacher helped — continue</button>';
+    }
+  }
+}
+
+function identifyRedirect(){
+  var s=states[cur],q=PROBLEMS[cur];
+  s.step=1;s.redirected=true;s.skipped=true;
+  render();
+}
+
+// ── INIT ──
+render();
+</script>
+</body>
+</html>
